@@ -1,0 +1,7 @@
+{
+  "User": {
+    "UserNotFound": "User not found",
+    "DuplicateEmail": "Another user with same email exists",
+    "InvalidCredentials": "Invalid email/password"
+  }
+}

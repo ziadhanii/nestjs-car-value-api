@@ -1,8 +1,10 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 
 import { User } from './user.entity';
+import { Result } from '../shared/results/result';
+import { UserErrors } from './errors/user.errors';
 
 @Injectable()
 export class UsersService {
@@ -11,61 +13,59 @@ export class UsersService {
     private readonly repo: Repository<User>,
   ) {}
 
-  findAll(): Promise<User[]> {
+  async findAll(): Promise<User[]> {
     return this.repo.find();
   }
 
-  findOne(id: number): Promise<User | null> {
-    return this.repo.findOneBy({ id });
-  }
-
-  findByEmail(email: string): Promise<User[]> {
-    return this.repo.find({
-      where: { email },
-    });
-  }
-
-  findByEmailAndPassword(email: string, password: string): Promise<User[]> {
-    return this.repo.find({
-      where: {
-        email,
-        password,
-      },
-    });
-  }
-
-  findOneByEmail(email: string): Promise<User | null> {
-    return this.repo.findOneBy({ email });
-  }
-
-  create(email: string, password: string): Promise<User> {
-    const user = this.repo.create({
-      email,
-      password,
-    });
-
-    return this.repo.save(user);
-  }
-
-  async update(id: number, attrs: Partial<User>): Promise<User> {
-    const user = await this.findOne(id);
+  async findOne(id: number): Promise<Result<User>> {
+    const user = await this.repo.findOneBy({ id });
 
     if (!user) {
-      throw new NotFoundException(`User with id ${id} not found`);
+      return Result.failure(UserErrors.UserNotFound);
+    }
+
+    return Result.success(user);
+  }
+
+  async create(email: string, password: string): Promise<Result<User>> {
+    const existing = await this.repo.findOneBy({ email });
+
+    if (existing) {
+      return Result.failure(UserErrors.DuplicateEmail);
+    }
+
+    const user = this.repo.create({ email, password });
+
+    return Result.success(await this.repo.save(user));
+  }
+
+  async update(id: number, attrs: Partial<User>): Promise<Result<User>> {
+    const user = await this.repo.findOneBy({
+      id,
+    });
+
+    if (!user) {
+      return Result.failure(UserErrors.UserNotFound);
     }
 
     Object.assign(user, attrs);
 
-    return this.repo.save(user);
+    const updatedUser = await this.repo.save(user);
+
+    return Result.success(updatedUser);
   }
 
-  async remove(id: number): Promise<User> {
-    const user = await this.findOne(id);
+  async remove(id: number): Promise<Result> {
+    const user = await this.repo.findOneBy({
+      id,
+    });
 
     if (!user) {
-      throw new NotFoundException(`User with id ${id} not found`);
+      return Result.failure(UserErrors.UserNotFound);
     }
 
-    return this.repo.remove(user);
+    await this.repo.remove(user);
+
+    return Result.success();
   }
 }

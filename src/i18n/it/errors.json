@@ -1,0 +1,7 @@
+{
+  "User": {
+    "UserNotFound": "Utente non trovato",
+    "DuplicateEmail": "Un altro utente con la stessa email esiste già",
+    "InvalidCredentials": "Email o password non validi"
+  }
+}

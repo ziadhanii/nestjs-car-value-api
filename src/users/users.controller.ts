@@ -1,59 +1,63 @@
 import {
   Body,
+  ClassSerializerInterceptor,
   Controller,
   Delete,
   Get,
   HttpCode,
   HttpStatus,
-  NotFoundException,
   Param,
   ParseIntPipe,
   Patch,
   Post,
+  UseInterceptors,
 } from '@nestjs/common';
+
 import { CreateUserDto } from './dtos/create-user.dto';
-import { UsersService } from './users.service';
 import { UpdateUserDto } from './dtos/update-user.dto';
+import { UsersService } from './users.service';
+import { toProblem } from '../shared/results/to-problem';
 
-@Controller('auth')
+@Controller('users')
 export class UsersController {
-  constructor(private usersService: UsersService) {}
+  constructor(private readonly usersService: UsersService) {}
 
-  @Get('all')
-  getAllUsers() {
+  @Get()
+  findAll() {
     return this.usersService.findAll();
   }
 
   @Get(':id')
-  async getOne(@Param('id', ParseIntPipe) id: number) {
-    const user = await this.usersService.findOne(id);
+  @UseInterceptors(ClassSerializerInterceptor)
+  async findOne(@Param('id', ParseIntPipe) id: number) {
+    const result = await this.usersService.findOne(id);
 
-    if (!user) {
-      throw new NotFoundException(`User with id ${id} not found`);
-    }
-
-    return user;
+    return result.isFailure ? toProblem(result) : result.value;
   }
 
-  @Post('signup')
-  createUser(@Body() createUserDto: CreateUserDto) {
-    return this.usersService.create(
-      createUserDto.email,
-      createUserDto.password,
-    );
+  @Post()
+  @HttpCode(HttpStatus.CREATED)
+  async create(@Body() dto: CreateUserDto) {
+    const result = await this.usersService.create(dto.email, dto.password);
+
+    return result.isFailure ? toProblem(result) : result.value;
   }
 
   @Patch(':id')
-  updateUser(
+  async update(
     @Param('id', ParseIntPipe) id: number,
-    @Body() body: UpdateUserDto,
+    @Body() dto: UpdateUserDto,
   ) {
-    return this.usersService.update(id, body);
+    const result = await this.usersService.update(id, dto);
+
+    return result.isFailure ? toProblem(result) : result.value;
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async deleteUser(@Param('id', ParseIntPipe) id: number) {
-    await this.usersService.remove(id);
+  async remove(@Param('id', ParseIntPipe) id: number) {
+    const result = await this.usersService.remove(id);
+
+    return result.isFailure ? toProblem(result) : result.value;
   }
 }

@@ -19,6 +19,17 @@ async function bootstrap() {
     .setDescription('API documentation for My Car Value API')
     .setVersion('1.0')
     .addBearerAuth()
+    .addGlobalParameters({
+      name: 'Accept-Language',
+      in: 'header',
+      required: false,
+      description: 'Request language',
+      schema: {
+        type: 'string',
+        default: 'en',
+        enum: ['en', 'ar', 'de', 'fr', 'it', 'es'],
+      },
+    })
     .build();
 
   const document = SwaggerModule.createDocument(app, config);
