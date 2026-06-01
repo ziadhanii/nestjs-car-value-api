@@ -1,0 +1,7 @@
+{
+  "NOT_EMPTY": "Field is required",
+  "INVALID_EMAIL": "Email is invalid",
+  "INVALID_STRING": "Value must be a string",
+  "MIN_LENGTH": "Minimum length is {constraints.0}",
+  "MAX_LENGTH": "Maximum length is {constraints.0}"
+}

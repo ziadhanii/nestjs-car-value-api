@@ -1,6 +1,6 @@
 import { NestFactory } from '@nestjs/core';
-import { ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { I18nValidationExceptionFilter, I18nValidationPipe } from 'nestjs-i18n';
 
 import { AppModule } from './app.module';
 
@@ -8,9 +8,24 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
   app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true, // strips properties that do not have any decorators in the DTO
-      transform: true, // automatically transform payloads to be objects typed according to their DTO classes
+    new I18nValidationPipe({
+      whitelist: true,
+      transform: true,
+    }),
+  );
+
+  app.useGlobalFilters(
+    new I18nValidationExceptionFilter({
+      responseBodyFormatter: (_, exc, errors) => ({
+        statusCode: exc.getStatus(),
+        error: 'Validation Error',
+        errors,
+      }),
+      errorFormatter: (errors) =>
+        errors.map((error) => ({
+          field: error.property,
+          messages: Object.values(error.constraints ?? {}),
+        })),
     }),
   );
 

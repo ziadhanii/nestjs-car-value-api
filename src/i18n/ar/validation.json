@@ -1,0 +1,7 @@
+{
+  "NOT_EMPTY": "هذا الحقل مطلوب",
+  "INVALID_EMAIL": "البريد الإلكتروني غير صحيح",
+  "INVALID_STRING": "يجب أن تكون القيمة نصية",
+  "MIN_LENGTH": "يجب ألا يقل عدد الأحرف عن {constraints.0}",
+  "MAX_LENGTH": "يجب ألا يزيد عدد الأحرف عن {constraints.0}"
+}
