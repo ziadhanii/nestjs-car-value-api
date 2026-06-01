@@ -1,12 +1,11 @@
 import {
-  Entity,
-  Column,
-  PrimaryGeneratedColumn,
   AfterInsert,
-  AfterUpdate,
   AfterRemove,
+  AfterUpdate,
+  Column,
+  Entity,
+  PrimaryGeneratedColumn,
 } from 'typeorm';
-import { Exclude } from 'class-transformer';
 
 @Entity('users')
 export class User {
@@ -17,7 +16,6 @@ export class User {
   email: string;
 
   @Column()
-  @Exclude()
   password: string;
 
   @AfterInsert()
