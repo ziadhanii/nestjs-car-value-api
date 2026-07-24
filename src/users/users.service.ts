@@ -27,22 +27,29 @@ export class UsersService {
     return Result.success(user);
   }
 
-  async create(email: string, password: string): Promise<Result<User>> {
-    const existing = await this.repo.findOneBy({ email });
+  async findByEmail(email: string): Promise<Result<User>> {
+    const user = await this.repo.findOneBy({ email });
 
-    if (existing) {
-      return Result.failure(UserErrors.DuplicateEmail);
+    if (!user) {
+      return Result.failure(UserErrors.UserNotFound);
     }
 
-    const user = this.repo.create({ email, password });
+    return Result.success(user);
+  }
 
+  async isEmailTaken(email: string): Promise<boolean> {
+    const user = await this.repo.findOneBy({ email });
+
+    return !!user;
+  }
+
+  async create(email: string, password: string): Promise<Result<User>> {
+    const user = this.repo.create({ email, password });
     return Result.success(await this.repo.save(user));
   }
 
   async update(id: number, attrs: Partial<User>): Promise<Result<User>> {
-    const user = await this.repo.findOneBy({
-      id,
-    });
+    const user = await this.repo.findOneBy({ id });
 
     if (!user) {
       return Result.failure(UserErrors.UserNotFound);
@@ -50,15 +57,11 @@ export class UsersService {
 
     Object.assign(user, attrs);
 
-    const updatedUser = await this.repo.save(user);
-
-    return Result.success(updatedUser);
+    return Result.success(await this.repo.save(user));
   }
 
   async remove(id: number): Promise<Result> {
-    const user = await this.repo.findOneBy({
-      id,
-    });
+    const user = await this.repo.findOneBy({ id });
 
     if (!user) {
       return Result.failure(UserErrors.UserNotFound);

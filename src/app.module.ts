@@ -3,12 +3,14 @@ import { UsersModule } from './users/users.module';
 import { ReportsModule } from './reports/reports.module';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AcceptLanguageResolver, I18nModule } from 'nestjs-i18n';
+import { AuthModule } from './auth/auth.module';
 import * as path from 'path';
 
 @Module({
   imports: [
     UsersModule,
     ReportsModule,
+    AuthModule,
     I18nModule.forRoot({
       fallbackLanguage: 'en',
       loaderOptions: {
