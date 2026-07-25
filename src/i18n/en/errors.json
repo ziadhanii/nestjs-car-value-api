@@ -3,5 +3,9 @@
     "UserNotFound": "User not found",
     "DuplicateEmail": "Another user with same email exists",
     "InvalidCredentials": "Invalid email/password"
+  },
+  "Auth": {
+    "InvalidCredentials": "Invalid email or password",
+    "DuplicateEmail": "Another user with same email exists"
   }
 }

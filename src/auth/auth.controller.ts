@@ -5,7 +5,10 @@ import { toProblem } from '../shared/results/to-problem';
 import { Serialize } from '../Interceptors/serialize.interceptor';
 import { UserDto } from '../users/dtos/user.dto';
 
-@Controller('auth')
+@Controller({
+  path: 'auth',
+  version: '1',
+})
 @Serialize(UserDto)
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
