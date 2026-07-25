@@ -1,3 +1,4 @@
+import { ApiProperty } from '@nestjs/swagger';
 import {
   IsEmail,
   IsNotEmpty,
@@ -8,6 +9,10 @@ import {
 import { i18nValidationMessage } from 'nestjs-i18n';
 
 export class CreateUserDto {
+  @ApiProperty({
+    example: 'user@example.com',
+    description: 'User email address',
+  })
   @IsNotEmpty({
     message: i18nValidationMessage('validation.NOT_EMPTY'),
   })
@@ -19,6 +24,10 @@ export class CreateUserDto {
   )
   email: string;
 
+  @ApiProperty({
+    example: 'password123',
+    description: 'User password (min 8 characters, max 20 characters)',
+  })
   @IsString({
     message: i18nValidationMessage('validation.INVALID_STRING'),
   })

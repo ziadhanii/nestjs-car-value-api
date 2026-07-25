@@ -7,7 +7,14 @@ import {
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
-import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiConflictResponse,
+  ApiCreatedResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
 
 import { AuthService } from './auth.service';
 import { CreateUserDto } from '../users/dtos/create-user.dto';
@@ -18,6 +25,7 @@ import { CurrentUserInterceptor } from './interceptors/current-user.interceptor'
 import { AuthGuard } from './guards/auth.guard';
 import { User } from '../users/user.entity';
 import { toProblem } from '../shared/results/to-problem';
+import { ProblemDetailsDto } from '../shared/dtos/problem-details.dto';
 
 @ApiTags('Auth V1')
 @Controller({
@@ -31,12 +39,31 @@ export class AuthController {
 
   @Get('me')
   @UseGuards(AuthGuard)
-  @ApiOperation({ summary: 'Get the currently authenticated user' })
+  @ApiOperation({
+    summary: 'Get current authenticated user profile from cookie session',
+  })
+  @ApiOkResponse({
+    type: UserDto,
+    description: 'Current user profile retrieved successfully',
+  })
+  @ApiUnauthorizedResponse({
+    type: ProblemDetailsDto,
+    description: 'No active session cookie found',
+  })
   whoAmI(@CurrentUser() user: User) {
     return user;
   }
 
   @Post('register')
+  @ApiOperation({ summary: 'Register user with cookie session (V1)' })
+  @ApiCreatedResponse({
+    type: UserDto,
+    description: 'User registered successfully and session cookie created',
+  })
+  @ApiConflictResponse({
+    type: ProblemDetailsDto,
+    description: 'Email address already in use',
+  })
   async register(
     @Body() body: CreateUserDto,
     @Session() session: Record<string, any>,
@@ -49,6 +76,15 @@ export class AuthController {
   }
 
   @Post('login')
+  @ApiOperation({ summary: 'Log in user with cookie session (V1)' })
+  @ApiOkResponse({
+    type: UserDto,
+    description: 'User logged in successfully and session cookie created',
+  })
+  @ApiUnauthorizedResponse({
+    type: ProblemDetailsDto,
+    description: 'Invalid email or password',
+  })
   async login(
     @Body() body: CreateUserDto,
     @Session() session: Record<string, any>,
@@ -59,8 +95,12 @@ export class AuthController {
       ? toProblem(result)
       : this.createSession(session, result.value);
   }
+
   @Post('logout')
-  @ApiOperation({ summary: 'Logout and clear the session' })
+  @ApiOperation({ summary: 'Log out current user and clear cookie session' })
+  @ApiOkResponse({
+    description: 'User logged out and session cookie cleared',
+  })
   logout(@Session() session: Record<string, any>) {
     session.userId = null;
   }

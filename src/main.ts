@@ -45,30 +45,58 @@ async function bootstrap() {
 
   const config = new DocumentBuilder()
     .setTitle('My Car Value API')
-    .setDescription('API documentation for My Car Value API')
-    .setVersion('1.0')
-    .addBearerAuth()
+    .setDescription(
+      'Enterprise NestJS REST API for My Car Value app.\n\n' +
+        '### API Versions:\n' +
+        '- **V1 (`/v1/*`)**: Cookie-Session based authentication & user management.\n' +
+        '- **V2 (`/v2/*`)**: JWT Bearer Token based authentication with bcrypt password hashing.\n\n' +
+        '### Internationalization (i18n):\n' +
+        'Pass `Accept-Language` header (`en`, `ar`, `de`, `es`, `fr`, `it`) to receive localized error descriptions.',
+    )
+    .setVersion('2.0')
+    .addBearerAuth(
+      {
+        type: 'http',
+        scheme: 'bearer',
+        bearerFormat: 'JWT',
+        name: 'JWT Authorization',
+        description: 'Enter JWT Access Token for V2 protected routes',
+        in: 'header',
+      },
+      'bearer-auth',
+    )
     .addGlobalParameters({
       name: 'Accept-Language',
       in: 'header',
       required: false,
-      description: 'Request language',
+      description: 'Request locale language code',
       schema: {
         type: 'string',
         default: 'en',
         enum: ['en', 'ar', 'de', 'fr', 'it', 'es'],
       },
     })
+    .addTag('Auth V1', 'Cookie session authentication endpoints (V1)')
+    .addTag('Auth V2', 'JWT & bcrypt authentication endpoints (V2)')
+    .addTag('Users', 'User management endpoints')
     .build();
 
   const document = SwaggerModule.createDocument(app, config);
 
-  SwaggerModule.setup('swagger', app, document);
+  SwaggerModule.setup('swagger', app, document, {
+    swaggerOptions: {
+      persistAuthorization: true,
+      displayRequestDuration: true,
+    },
+  });
 
   await app.listen(process.env.PORT ?? 3000);
 
   console.log(
     `Application is running on: http://localhost:${process.env.PORT ?? 3000}`,
+  );
+  console.log(
+    `Swagger documentation available at: http://localhost:${process.env.PORT ?? 3000}/swagger`,
   );
 }
 
