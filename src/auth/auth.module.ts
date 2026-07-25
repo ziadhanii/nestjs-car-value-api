@@ -8,6 +8,8 @@ import { AuthV2Service } from './auth-v2.service';
 import { AuthV2Controller } from './auth-v2.controller';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { UsersModule } from '../users/users.module';
+import { CurrentUserInterceptor } from './interceptors/current-user.interceptor';
+import { AuthGuard } from './guards/auth.guard';
 
 @Module({
   imports: [
@@ -19,7 +21,13 @@ import { UsersModule } from '../users/users.module';
     }),
   ],
   controllers: [AuthController, AuthV2Controller],
-  providers: [AuthService, AuthV2Service, JwtStrategy],
+  providers: [
+    AuthService,
+    AuthV2Service,
+    JwtStrategy,
+    CurrentUserInterceptor,
+    AuthGuard,
+  ],
   exports: [AuthService, AuthV2Service],
 })
 export class AuthModule {}

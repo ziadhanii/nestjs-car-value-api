@@ -1,9 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { UsersService } from '../users/users.service';
-import { Result } from '../shared/results/result';
-import { AuthErrors } from './errors/auth.errors';
 import { randomBytes, scrypt as _scrypt } from 'crypto';
 import { promisify } from 'util';
+
+import { UsersService } from '../users/users.service';
+import { Result } from '../shared/results/result';
+import { User } from '../users/user.entity';
+import { AuthErrors } from './errors/auth.errors';
 
 const scrypt = promisify(_scrypt);
 
@@ -11,7 +13,7 @@ const scrypt = promisify(_scrypt);
 export class AuthService {
   constructor(private readonly userService: UsersService) {}
 
-  async signUp(email: string, password: string) {
+  async signUp(email: string, password: string): Promise<Result<User>> {
     const isEmailTaken = await this.userService.isEmailTaken(email);
 
     if (isEmailTaken) {
@@ -20,14 +22,12 @@ export class AuthService {
 
     const salt = randomBytes(8).toString('hex');
     const hash = (await scrypt(password, salt, 32)) as Buffer;
-    const hashedPassword = salt + '.' + hash.toString('hex');
+    const hashedPassword = `${salt}.${hash.toString('hex')}`;
 
-    const user = await this.userService.create(email, hashedPassword);
-
-    return Result.success(user);
+    return this.userService.create(email, hashedPassword);
   }
 
-  async signIn(email: string, password: string) {
+  async signIn(email: string, password: string): Promise<Result<User>> {
     const result = await this.userService.findByEmail(email);
 
     if (result.isFailure) {
