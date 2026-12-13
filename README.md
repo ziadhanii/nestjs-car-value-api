@@ -1,80 +1,64 @@
 # My Car Value API
 
-A NestJS REST API for the **My Car Value** application, providing user management, dual-version authentication (cookie-session in `v1` and JWT Bearer tokens in `v2`), localized validation/error responses, and interactive Swagger documentation.
+A NestJS REST API for the My Car Value app. The interesting part is that authentication is built twice: `v1` uses cookie sessions, `v2` uses JWT bearer tokens, and both sit behind the same versioned routes, error format and serialization.
 
-## Features
+## Stack
 
-- **URI API Versioning** (`defaultVersion: '1'`):
-  - **V1 (`/v1/auth/*`)**: Cookie-session based authentication (`register`, `login`, `logout`, `me`) using `cookie-session`.
-  - **V2 (`/v2/auth/*`)**: Stateless JWT Bearer token authentication (`register`, `login`, `me`) with `bcryptjs` password hashing.
-- **User Management (`/v1/users`)**: CRUD endpoints (`GET`, `POST`, `PATCH`, `DELETE`) with response serialization via a custom `Serialize` interceptor.
-- **Internationalization (`nestjs-i18n`)**: `Accept-Language` header resolution supporting `en`, `ar`, `de`, `es`, `fr`, and `it` for errors and validation messages.
-- **Result & Problem Details Pattern**: Structured error handling (`Result`, `AppError`, `toProblem`, `ProblemDetailsDto`).
-- **OpenAPI / Swagger UI**: Interactive API documentation available at `/swagger`.
+- NestJS 11 on Express, TypeScript
+- TypeORM with SQLite (`better-sqlite3`), `synchronize: true`
+- `cookie-session` for v1 auth; `@nestjs/jwt` + `passport-jwt` for v2
+- `scrypt` (Node `crypto`) for v1 password hashing, `bcryptjs` for v2
+- `class-validator` / `class-transformer`, `nestjs-i18n` (six locales), `@nestjs/swagger`
 
-## Technologies Used
-
-- **Framework & Language**: NestJS (`@nestjs/common`, `@nestjs/core`, `@nestjs/platform-express`), TypeScript
-- **Database & ORM**: TypeORM (`@nestjs/typeorm`, `typeorm`), SQLite (`better-sqlite3`)
-- **Authentication & Security**: `cookie-session`, `@nestjs/jwt`, `@nestjs/passport`, `passport`, `passport-jwt`, `bcryptjs`
-- **Validation & Transformation**: `class-validator`, `class-transformer`
-- **Internationalization**: `nestjs-i18n`
-- **API Documentation**: `@nestjs/swagger`, `swagger-ui-express`
-- **Testing & Tooling**: Jest, Supertest, ESLint, Prettier
-
-## Project Structure
+## Structure
 
 ```text
-├── src/
-│   ├── auth/                # V1 (cookie-session) & V2 (JWT) auth controllers, services, guards, strategies
-│   ├── i18n/                # Localization JSON files (ar, de, en, es, fr, it)
-│   ├── Interceptors/        # Custom serialization interceptor
-│   ├── reports/             # Reports module, entity, controller, and service
-│   ├── shared/              # Result helpers, AppError, and ProblemDetailsDto
-│   ├── users/               # Users module, entity, DTOs, errors, controller, and service
-│   ├── app.module.ts        # Root module configuring TypeORM (SQLite) and I18nModule
-│   └── main.ts              # Bootstrap with versioning, global i18n pipes/filters, and Swagger setup
-├── test/                    # End-to-end test setup (Jest + Supertest)
-└── package.json
+src/
+  auth/          auth.controller.ts + auth.service.ts      (v1, cookie session)
+                 auth-v2.controller.ts + auth-v2.service.ts (v2, JWT)
+                 guards/, strategies/jwt.strategy.ts, decorators/, interceptors/
+  users/         /users CRUD, entity, DTOs, errors
+  reports/       entity + module + service + controller (no endpoints yet)
+  shared/        Result/AppError, toProblem(), ProblemDetailsDto
+  Interceptors/  Serialize() response interceptor
+  i18n/          translation files per language
+  main.ts        cookie-session, URI versioning, i18n pipe/filter, Swagger
 ```
 
-## Getting Started
+## Design notes
 
-### Prerequisites
+- URI versioning with `defaultVersion: '1'`. Controllers declare their version, so the same resource is reachable as `/v1/...` and `/v2/...`.
+- v1 auth: `cookie-session` middleware, register/login write `session.userId`, logout clears it. `AuthGuard` checks `session.userId`, and `CurrentUserInterceptor` loads that user into `request.currentUser` for `@CurrentUser()`. Passwords are hashed with `scrypt` and a random per-user salt, stored as `salt.hash`.
+- v2 auth: a passport-jwt strategy validates the bearer token and loads the user by `sub`. Passwords are hashed with `bcryptjs` (10 rounds), and register/login return `{ accessToken, user }`.
+- Both versions share `Result` / `AppError` / `toProblem`, so failures come back in the same problem shape (`title`, `status`, `error.code`, `error.description`) with the description localized from `Accept-Language`.
+- `@Serialize(UserDto)` with `excludeExtraneousValues` keeps `password` out of every response.
+- TypeORM points at a SQLite file (`db.sqlite`) with `synchronize: true`, so the schema is created from the entities on boot. The `User` entity also has after-insert/update/remove log hooks.
 
-- Node.js and npm
+## Status
 
-### Installation
+Auth v1, auth v2 and users CRUD are complete and documented in Swagger.
+
+Missing or rough:
+
+- `reports` has an entity, module and service, but the controller is empty, so no report endpoints exist.
+- Hashing differs per version (scrypt in v1, bcryptjs in v2), so an account created through one version cannot log in through the other.
+- The `cookie-session` keys are hardcoded in `main.ts` instead of read from env.
+- The only test is the default scaffold spec, which expects a `Hello World!` route that does not exist, so `npm run test:e2e` fails.
+
+## Run it
 
 ```bash
 npm install
-```
-
-### Running the Application
-
-```bash
-# Development
-npm run start
-
-# Watch mode
 npm run start:dev
-
-# Production
-npm run build
-npm run start:prod
 ```
 
-By default, the server listens on `http://localhost:3000` (configurable via `PORT`), and Swagger UI is served at `http://localhost:3000/swagger`.
+- API: `http://localhost:3000` (or `PORT`)
+- Swagger: `http://localhost:3000/swagger`
+- Database: `db.sqlite` in the project root, created from the entities on first run
+- `JWT_SECRET` is optional and falls back to a hardcoded development value
 
-### Running Tests
-
-```bash
-# Unit tests
-npm run test
-
-# End-to-end tests
-npm run test:e2e
-
-# Test coverage
-npm run test:cov
-```
+| Version | Endpoints |
+| --- | --- |
+| v1 | `POST /v1/auth/register`, `POST /v1/auth/login`, `POST /v1/auth/logout`, `GET /v1/auth/me` |
+| v2 | `POST /v2/auth/register`, `POST /v2/auth/login`, `GET /v2/auth/me` |
+| both | `GET/POST /v1/users`, `GET/PATCH/DELETE /v1/users/:id` |
