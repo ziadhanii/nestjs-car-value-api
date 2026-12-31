@@ -2,6 +2,14 @@
 
 A NestJS REST API for the My Car Value app. The interesting part is that authentication is built twice: `v1` uses cookie sessions, `v2` uses JWT bearer tokens, and both sit behind the same versioned routes, error format and serialization.
 
+## Live demo
+
+- **http://car-value-api.runasp.net** - Swagger UI at [`/swagger`](http://car-value-api.runasp.net/swagger)
+- Try `POST /v1/auth/register` then `POST /v1/auth/login`, or the JWT-based `POST /v2/auth/register`.
+
+Runs on MonsterASP.NET's free plan as a long-lived Node process (`npm install`, `npm run build`, then `node dist/main.js`) with a writable disk, which is what the sqlite database needs. Do not move this one to a serverless host: its filesystem is read-only and the database writes would fail.
+
+
 ## Stack
 
 - NestJS 11 on Express, TypeScript
